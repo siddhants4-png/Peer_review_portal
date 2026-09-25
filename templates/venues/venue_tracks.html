@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Tracks - {{ venue }}{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Tracks - {{ venue }}</h1>
+<a href="{% url 'venues:detail' venue.slug %}">&larr; Back to venue</a>
+
+<div class="row mt-3 g-3">
+  <div class="col-md-5">
+    <div class="card"><div class="card-body">
+      <h5 class="card-title">Add a track</h5>
+      <form method="post">
+        {% csrf_token %}
+        {% for field in form %}
+          <div class="mb-3">
+            <label class="form-label">{{ field.label }}</label>
+            {{ field }}
+          </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-primary">Add track</button>
+      </form>
+    </div></div>
+  </div>
+  <div class="col-md-7">
+    <div class="card"><div class="card-body">
+      <h5 class="card-title">Existing tracks</h5>
+      <ul class="list-group">
+        {% for t in tracks %}
+        <li class="list-group-item d-flex justify-content-between align-items-center">
+          {{ t.name }}
+          <form method="post" action="{% url 'venues:track_delete' venue.slug t.id %}" onsubmit="return confirm('Delete this track?');">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+          </form>
+        </li>
+        {% empty %}
+        <li class="list-group-item text-muted">No tracks yet - papers will be unassigned to a track.</li>
+        {% endfor %}
+      </ul>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

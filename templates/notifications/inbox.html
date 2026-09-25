@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Notifications{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Notifications</h1>
+<div class="list-group">
+  {% for n in notifications %}
+  <div class="list-group-item {% if not n.read_at %}list-group-item-light{% endif %}">
+    <div class="d-flex justify-content-between">
+      <strong>{{ n.subject }}</strong>
+      <span class="text-muted small">{{ n.created_at|date:"M j, Y H:i" }}</span>
+    </div>
+    <p class="mb-1">{{ n.message|linebreaksbr }}</p>
+    {% if n.paper %}<a href="{% url 'papers:detail' n.paper.id %}" class="small">View paper</a>{% endif %}
+    {% if not n.read_at %}
+    <form method="post" action="{% url 'notifications:mark_read' n.id %}" class="mt-1">
+      {% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Mark read</button>
+    </form>
+    {% endif %}
+  </div>
+  {% empty %}
+  <p class="text-muted">No notifications yet.</p>
+  {% endfor %}
+</div>
+{% endblock %}

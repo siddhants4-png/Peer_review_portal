@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}{{ paper.title }}{% endblock %}
+{% block content %}
+<a href="{% url 'papers:venue_list' paper.venue.slug %}">&larr; Back to papers</a>
+<h1 class="h4 mt-2">{{ paper.title }}</h1>
+<p class="text-muted">Paper #{{ paper.id }} - {{ paper.venue }} - <span class="badge bg-light text-dark border">{{ paper.get_status_display }}</span></p>
+
+<div class="card mb-3"><div class="card-body">
+  <h5 class="card-title">Abstract</h5>
+  <p>{{ paper.abstract|linebreaks }}</p>
+  <p><strong>Keywords:</strong> {{ paper.keywords }}</p>
+  {% if paper.track %}<p><strong>Track:</strong> {{ paper.track.name }}</p>{% endif %}
+  {% if manuscript %}
+    <a href="{{ manuscript.url }}" class="btn btn-sm btn-outline-primary" target="_blank">Download manuscript (PDF)</a>
+  {% endif %}
+</div></div>
+
+{% if show_authors %}
+<div class="card mb-3"><div class="card-body">
+  <h5 class="card-title">Authors</h5>
+  <ol>
+    {% for a in paper.authors.all %}
+      <li>{{ a.name }} {% if a.is_corresponding %}<span class="badge bg-info text-dark">corresponding</span>{% endif %} - {{ a.affiliation }} ({{ a.email }})</li>
+    {% endfor %}
+  </ol>
+</div></div>
+{% else %}
+<div class="alert alert-secondary">Author identities are hidden - this venue uses double-blind review.</div>
+{% endif %}
+
+{% if manages %}
+<div class="card mb-3"><div class="card-body">
+  <h5 class="card-title">Manage this paper</h5>
+  <a href="{% url 'reviews:assign_paper' paper.id %}" class="btn btn-sm btn-primary">Assign / view reviewers</a>
+  <a href="{% url 'decisions:paper_decision' paper.id %}" class="btn btn-sm btn-secondary">Reviews &amp; decision</a>
+</div></div>
+{% endif %}
+
+{% if my_assignment %}
+<div class="card mb-3"><div class="card-body">
+  <h5 class="card-title">Your review</h5>
+  <p>Status: {{ my_assignment.get_status_display }}{% if my_assignment.due_date %} - due {{ my_assignment.due_date|date:"M j, Y" }}{% endif %}</p>
+  <a href="{% url 'reviews:review_form' my_assignment.id %}" class="btn btn-sm btn-primary">
+    {% if my_assignment.review.is_submitted %}View / edit your review{% else %}Write your review{% endif %}
+  </a>
+</div></div>
+{% endif %}
+
+{% if decision %}
+<div class="card mb-3"><div class="card-body">
+  <h5 class="card-title">Decision</h5>
+  <p class="fw-bold">{{ decision.get_outcome_display }}</p>
+  {% if decision.summary_for_authors %}<p>{{ decision.summary_for_authors|linebreaks }}</p>{% endif %}
+</div></div>
+{% endif %}
+{% endblock %}

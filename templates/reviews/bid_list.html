@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Bid on papers - {{ venue }}{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Bid on papers - {{ venue }}</h1>
+<a href="{% url 'venues:detail' venue.slug %}">&larr; Back to venue</a>
+<p class="text-muted mt-2">Tell the Chair/Co-Chairs which papers you'd like to review, and flag any conflicts of interest.</p>
+
+<table class="table table-bordered bg-white mt-2">
+  <thead><tr><th>Paper</th><th>Your preference</th><th>Conflict of interest</th></tr></thead>
+  <tbody>
+    {% for row in rows %}
+    <tr>
+      <td><a href="{% url 'papers:detail' row.paper.id %}">{{ row.paper.title }}</a><br><span class="text-muted small">{{ row.paper.keywords }}</span></td>
+      <td>
+        <form method="post" action="{% url 'reviews:bid_set' venue.slug row.paper.id %}">
+          {% csrf_token %}
+          <select name="preference" class="form-select form-select-sm" onchange="this.form.submit()">
+            {% for value, label in preferences %}
+              <option value="{{ value }}" {% if row.bid and row.bid.preference == value %}selected{% elif not row.bid and value == "neutral" %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </form>
+      </td>
+      <td>
+        <form method="post" action="{% url 'reviews:coi_toggle' venue.slug row.paper.id %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-sm {% if row.has_coi %}btn-danger{% else %}btn-outline-secondary{% endif %}">
+            {% if row.has_coi %}Conflict declared - click to remove{% else %}Declare conflict{% endif %}
+          </button>
+        </form>
+      </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="3" class="text-muted">No papers to bid on yet.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

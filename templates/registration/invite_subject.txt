@@ -1,0 +1,1 @@
+{% autoescape off %}You've been invited to Paper Portal{% if venue_name %} - {{ venue_name }}{% endif %}{% endautoescape %}

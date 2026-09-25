@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}My assignments - {{ venue }}{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">My review assignments - {{ venue }}</h1>
+<a href="{% url 'venues:detail' venue.slug %}">&larr; Back to venue</a>
+
+<table class="table table-bordered bg-white mt-3">
+  <thead><tr><th>Paper</th><th>Status</th><th>Due</th><th></th></tr></thead>
+  <tbody>
+    {% for a in assignments %}
+    <tr>
+      <td>{{ a.paper.title }}</td>
+      <td>{{ a.get_status_display }}</td>
+      <td>{{ a.due_date|date:"M j, Y"|default:"-" }}</td>
+      <td><a href="{% url 'reviews:review_form' a.id %}" class="btn btn-sm btn-primary">
+        {% if a.status == "completed" %}View / edit review{% else %}Write review{% endif %}
+      </a></td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="4" class="text-muted">No assignments yet.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

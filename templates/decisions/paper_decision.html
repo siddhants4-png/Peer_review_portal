@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Decision - {{ paper.title }}{% endblock %}
+{% block content %}
+<a href="{% url 'papers:detail' paper.id %}">&larr; Back to paper</a>
+<h1 class="h4 mt-2 mb-3">Reviews &amp; decision - {{ paper.title }}</h1>
+
+<div class="card mb-3"><div class="card-body">
+  <h5 class="card-title">Submitted reviews ({{ reviews.count }})</h5>
+  {% for r in reviews %}
+    <div class="border rounded p-2 mb-2">
+      <p class="mb-1"><strong>{{ r.assignment.reviewer.display_name }}</strong> -
+        {{ r.get_recommendation_display }} (confidence: {{ r.get_confidence_display }})</p>
+      <p class="mb-1">{{ r.comments_to_authors|linebreaks }}</p>
+      {% if r.comments_to_chair %}
+        <p class="mb-0 text-muted small"><strong>Confidential note to Chair:</strong> {{ r.comments_to_chair }}</p>
+      {% endif %}
+    </div>
+  {% empty %}
+    <p class="text-muted">No reviews submitted yet.</p>
+  {% endfor %}
+</div></div>
+
+<div class="card mb-3"><div class="card-body">
+  <h5 class="card-title">Decision</h5>
+  {% if decision and decision.is_released %}
+    <div class="alert alert-success">Released to authors on {{ decision.released_at|date:"M j, Y H:i" }}.</div>
+  {% endif %}
+  <form method="post">
+    {% csrf_token %}
+    {% for field in form %}
+      <div class="mb-3">
+        <label class="form-label">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+      </div>
+    {% endfor %}
+    <button type="submit" class="btn btn-primary">Save decision</button>
+  </form>
+
+  {% if decision and not decision.is_released %}
+  <form method="post" class="mt-2" onsubmit="return confirm('Release this decision to the authors now? This will send them an email.');">
+    {% csrf_token %}
+    <button type="submit" name="release" value="1" class="btn btn-success">Release decision to authors</button>
+  </form>
+  {% endif %}
+</div></div>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">{{ heading }}</h1>
+<a href="{% url 'venues:detail' venue.slug %}">&larr; Back to venue</a>
+
+<table class="table table-bordered bg-white mt-3">
+  <thead><tr><th>#</th><th>Title</th><th>Track</th><th>Status</th>{% if manages %}<th>Reviewers</th>{% endif %}</tr></thead>
+  <tbody>
+    {% for p in papers %}
+    <tr>
+      <td>{{ p.id }}</td>
+      <td><a href="{% url 'papers:detail' p.id %}">{{ p.title }}</a></td>
+      <td>{{ p.track.name|default:"-" }}</td>
+      <td>{{ p.get_status_display }}</td>
+      {% if manages %}<td>{{ p.assignments.count }}</td>{% endif %}
+    </tr>
+    {% empty %}
+    <tr><td colspan="5" class="text-muted">No papers yet.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

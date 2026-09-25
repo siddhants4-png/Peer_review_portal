@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Assign reviewers - {{ paper.title }}{% endblock %}
+{% block content %}
+<a href="{% url 'reviews:assign' venue.slug %}">&larr; Back to all papers</a>
+<h1 class="h4 mt-2 mb-3">Assign reviewers - {{ paper.title }}</h1>
+
+<table class="table table-bordered bg-white">
+  <thead><tr><th>Reviewer</th><th>Bid</th><th>Conflict?</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+    {% for row in rows %}
+    <tr class="{% if row.has_coi %}table-danger{% elif row.assigned %}table-success{% endif %}">
+      <td>{{ row.reviewer.display_name }}<br><span class="text-muted small">{{ row.reviewer.affiliation }}</span></td>
+      <td>{% if row.bid %}{{ row.bid.get_preference_display }}{% else %}<span class="text-muted">no bid</span>{% endif %}</td>
+      <td>{% if row.has_coi %}<span class="badge bg-danger">Conflict</span>{% endif %}</td>
+      <td>{% if row.assigned %}Assigned{% else %}-{% endif %}</td>
+      <td>
+        <form method="post" action="{% url 'reviews:assign_toggle' paper.id row.reviewer.id %}">
+          {% csrf_token %}
+          {% if row.assigned %}
+            <button type="submit" class="btn btn-sm btn-outline-danger">Unassign</button>
+          {% else %}
+            <button type="submit" class="btn btn-sm btn-primary" {% if row.has_coi %}disabled{% endif %}>Assign</button>
+          {% endif %}
+        </form>
+      </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="5" class="text-muted">No reviewers have been appointed to this venue yet.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

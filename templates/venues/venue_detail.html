@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}{{ venue }} - Paper Portal{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-3">
+  <div>
+    <h1 class="h3 mb-0">{{ venue.name }} <small class="text-muted">({{ venue.acronym }} {{ venue.year }})</small></h1>
+    <span class="badge bg-light text-dark border">{{ venue.get_status_display }}</span>
+    <span class="badge bg-light text-dark border">{{ venue.get_venue_type_display }}</span>
+    <span class="badge bg-light text-dark border">{{ venue.get_blind_mode_display }}</span>
+  </div>
+  {% if can_manage_settings %}
+  <a href="{% url 'venues:settings' venue.slug %}" class="btn btn-outline-secondary btn-sm">Venue settings</a>
+  {% endif %}
+</div>
+
+{% if venue.description %}<p>{{ venue.description }}</p>{% endif %}
+
+<div class="row g-3 mt-2">
+  {% if "author" in roles %}
+  <div class="col-md-4">
+    <div class="card h-100"><div class="card-body">
+      <h5 class="card-title">Authors</h5>
+      <p><a href="{% url 'papers:submit' venue.slug %}" class="btn btn-primary btn-sm">Submit a paper</a></p>
+      <p><a href="{% url 'papers:venue_list' venue.slug %}">My submitted papers</a></p>
+    </div></div>
+  </div>
+  {% endif %}
+
+  {% if "reviewer" in roles %}
+  <div class="col-md-4">
+    <div class="card h-100"><div class="card-body">
+      <h5 class="card-title">Reviewing</h5>
+      <p><a href="{% url 'reviews:bid_list' venue.slug %}">Bid on papers</a></p>
+      <p><a href="{% url 'reviews:my_assignments' venue.slug %}">My review assignments</a></p>
+    </div></div>
+  </div>
+  {% endif %}
+
+  {% if manages %}
+  <div class="col-md-4">
+    <div class="card h-100"><div class="card-body">
+      <h5 class="card-title">Manage</h5>
+      <p><a href="{% url 'papers:venue_list' venue.slug %}">All submitted papers</a></p>
+      <p><a href="{% url 'reviews:assign' venue.slug %}">Assign reviewers</a></p>
+      <p><a href="{% url 'venues:roles' venue.slug %}">Manage Co-Chairs &amp; Reviewers</a></p>
+      <p><a href="{% url 'venues:tracks' venue.slug %}">Tracks</a></p>
+    </div></div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

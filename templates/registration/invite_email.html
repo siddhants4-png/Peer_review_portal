@@ -1,0 +1,10 @@
+{% autoescape off %}Hi,
+
+{% if inviter_name %}{{ inviter_name }} has invited you{% else %}You have been invited{% endif %} to join{% if venue_name %} {{ venue_name }}{% endif %} on Paper Portal{% if role_label %} as a {{ role_label }}{% endif %}.
+
+Set your password to activate your account and log in:
+
+{{ protocol }}://{{ domain }}{% url 'accounts:password_reset_confirm' uidb64=uid token=token %}
+
+This link can only be used once and will expire after a few days.
+{% endautoescape %}

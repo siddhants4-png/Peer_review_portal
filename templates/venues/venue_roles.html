@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Roles - {{ venue }}{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Manage roles - {{ venue }}</h1>
+<a href="{% url 'venues:detail' venue.slug %}">&larr; Back to venue</a>
+
+<div class="row mt-3 g-3">
+  <div class="col-md-5">
+    <div class="card"><div class="card-body">
+      <h5 class="card-title">Appoint someone</h5>
+      {% if not can_manage_cochairs %}
+        <p class="text-muted small">Only the Chair can appoint Co-Chairs. You can appoint Reviewers.</p>
+      {% endif %}
+      <form method="post">
+        {% csrf_token %}
+        <div class="mb-3">
+          <label class="form-label">{{ form.email.label }}</label>
+          {{ form.email }}
+        </div>
+        <div class="mb-3">
+          <label class="form-label">{{ form.role.label }}</label>
+          {{ form.role }}
+        </div>
+        <button type="submit" class="btn btn-primary">Appoint</button>
+      </form>
+    </div></div>
+  </div>
+
+  <div class="col-md-7">
+    <div class="card"><div class="card-body">
+      <h5 class="card-title">Current roles</h5>
+      <table class="table table-sm">
+        <thead><tr><th>Person</th><th>Role</th><th></th></tr></thead>
+        <tbody>
+          {% for r in roles %}
+          <tr>
+            <td>{{ r.user.display_name }} <span class="text-muted small">{{ r.user.email }}</span></td>
+            <td>{{ r.get_role_display }}</td>
+            <td>
+              {% if r.role != "chair" %}
+              <form method="post" action="{% url 'venues:role_remove' venue.slug r.id %}" onsubmit="return confirm('Remove this role?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

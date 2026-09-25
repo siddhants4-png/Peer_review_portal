@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Assign reviewers - {{ venue }}{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Assign reviewers - {{ venue }}</h1>
+<a href="{% url 'venues:detail' venue.slug %}">&larr; Back to venue</a>
+
+<table class="table table-bordered bg-white mt-3">
+  <thead><tr><th>Paper</th><th>Reviewers assigned</th><th>Bids received</th><th></th></tr></thead>
+  <tbody>
+    {% for p in papers %}
+    <tr>
+      <td>{{ p.title }}</td>
+      <td>{{ p.assignments.count }}</td>
+      <td>{{ p.bids.count }}</td>
+      <td><a href="{% url 'reviews:assign_paper' p.id %}" class="btn btn-sm btn-primary">Assign</a></td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="4" class="text-muted">No papers submitted yet.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

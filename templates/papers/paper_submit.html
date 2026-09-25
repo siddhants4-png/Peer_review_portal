@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Submit a paper - {{ venue }}{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Submit a paper to {{ venue }}</h1>
+
+<form method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  <div class="card mb-3"><div class="card-body">
+    <h5 class="card-title">Paper details</h5>
+    {% for field in form %}
+      <div class="mb-3">
+        <label class="form-label">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+        {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+      </div>
+    {% endfor %}
+  </div></div>
+
+  <div class="card mb-3"><div class="card-body">
+    <h5 class="card-title">Authors</h5>
+    <p class="text-muted small">List all authors in order. Co-authors don't need an account - just an email.</p>
+    {{ formset.management_form }}
+    <table class="table table-sm">
+      <thead><tr><th>Name</th><th>Email</th><th>Affiliation</th><th>Order</th><th>Corresponding?</th><th>Remove</th></tr></thead>
+      <tbody>
+      {% for aform in formset %}
+        <tr>
+          {{ aform.id }}
+          <td>{{ aform.name }}</td>
+          <td>{{ aform.email }}</td>
+          <td>{{ aform.affiliation }}</td>
+          <td>{{ aform.order }}</td>
+          <td class="text-center">{{ aform.is_corresponding }}</td>
+          <td class="text-center">{% if aform.instance.pk %}{{ aform.DELETE }}{% endif %}</td>
+        </tr>
+        {% if aform.non_field_errors %}<tr><td colspan="6" class="text-danger small">{{ aform.non_field_errors }}</td></tr>{% endif %}
+      {% endfor %}
+      </tbody>
+    </table>
+    {% if formset.non_form_errors %}<div class="text-danger small">{{ formset.non_form_errors }}</div>{% endif %}
+  </div></div>
+
+  <button type="submit" class="btn btn-primary">Submit paper</button>
+</form>
+{% endblock %}
