@@ -14,7 +14,8 @@ services:
         value: ".onrender.com"
       - key: CSRF_TRUSTED_ORIGINS
         value: "https://*.onrender.com"
-      # Paste the connection string from your Neon project (free Postgres).
+      # Paste the connection string (URI, direct/port 5432) from your
+      # Supabase project's Database settings (free Postgres).
       - key: DATABASE_URL
         sync: false
       # SMTP - fill in real values to send real emails (Gmail app password,

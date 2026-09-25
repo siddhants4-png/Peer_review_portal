@@ -81,10 +81,10 @@ Then create a superuser inside the running container:
 docker compose exec web python manage.py createsuperuser
 ```
 
-### Free deployment: Render + Neon + Cloudflare R2
+### Free deployment: Render + Supabase + Cloudflare R2
 
 This is a genuinely free stack (no expiring trial, no credit card required
-for Render/Neon) that fits the app's actual needs: Docker support, a real
+for Render/Supabase) that fits the app's actual needs: Docker support, a real
 Postgres database, and S3-compatible storage for manuscripts (Render's free
 plan has **no persistent disk**, so manuscripts must live in object storage,
 not on local disk).
@@ -92,11 +92,14 @@ not on local disk).
 1. **Push this repo to GitHub** (Render deploys from a Git repo):
    ```bash
    git remote add origin https://github.com/<you>/<repo>.git
-   git push -u origin master
+   git push -u origin main
    ```
-2. **Database - [Neon](https://neon.tech)** (free Postgres, doesn't expire):
-   create a project, copy the connection string it gives you (starts with
-   `postgres://...`) - you'll paste it into Render as `DATABASE_URL`.
+2. **Database - [Supabase](https://supabase.com)** (free Postgres): sign up
+   with GitHub, create a project, then go to
+   Project Settings → Database → Connection string → **URI** and copy it
+   (starts with `postgres://postgres:...`). Use the direct connection
+   (port 5432), not the pooled/pgbouncer one - you'll paste it into Render
+   as `DATABASE_URL`.
 3. **File storage - [Cloudflare R2](https://dash.cloudflare.com)** (10GB free,
    no egress fees): create a bucket, then create an R2 API token to get an
    Access Key ID and Secret Access Key. Note your Cloudflare account ID - the
@@ -105,7 +108,7 @@ not on local disk).
    GitHub repo. Render reads `render.yaml` in this repo and creates the web
    service automatically. It'll prompt you to fill in the values marked
    `sync: false`:
-   - `DATABASE_URL` → the Neon connection string from step 2
+   - `DATABASE_URL` → the Supabase connection string from step 2
    - `AWS_STORAGE_BUCKET_NAME`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`,
      `AWS_S3_ENDPOINT_URL` → from the R2 bucket/token in step 3
    - `EMAIL_HOST`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`,
