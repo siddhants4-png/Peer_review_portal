@@ -1,0 +1,16 @@
+{% if reviews %}
+<div class="card mb-3"><div class="card-body">
+  <h5 class="card-title">Reviews ({{ reviews|length }})</h5>
+  {% for row in reviews %}
+    <div class="border rounded p-2 mb-2">
+      <p class="mb-1"><strong>{{ row.label }}</strong>: {{ row.review.get_recommendation_display }} -
+        v{{ row.version.number }}{% if row.review.overall_score %} - Score {{ row.review.overall_score }}/5{% endif %}
+        <span class="text-muted small">(confidence: {{ row.review.get_confidence_display }})</span></p>
+      <p class="mb-1">{{ row.review.comments_to_authors|linebreaks }}</p>
+      {% if manages and row.review.comments_to_chair %}
+        <p class="mb-0 text-muted small"><strong>Confidential note to Chair:</strong> {{ row.review.comments_to_chair }}</p>
+      {% endif %}
+    </div>
+  {% endfor %}
+</div></div>
+{% endif %}

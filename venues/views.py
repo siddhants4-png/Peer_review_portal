@@ -53,7 +53,16 @@ def venue_create(request):
                     extra_email_context={"venue_name": str(venue), "role_label": "Chair"},
                 )
             VenueRole.objects.get_or_create(venue=venue, user=chair, role=VenueRole.Role.CHAIR)
-            if chair != request.user:
+            if chair == request.user:
+                notify(
+                    chair,
+                    "venue_created",
+                    f"{venue} created - you are its Chair",
+                    f"You created \"{venue}\" on Paper Portal and are its Chair. You can configure format "
+                    f"rules, invite Co-Chairs/Reviewers, and open submissions from the venue's settings page.",
+                    venue=venue,
+                )
+            else:
                 notify(
                     chair,
                     "role_granted",
@@ -98,25 +107,6 @@ def venue_settings(request, slug):
         form = VenueSettingsForm(request.POST, instance=venue)
         if form.is_valid():
             form.save()
-            if venue.status == Venue.Status.REBUTTAL and previous_status != Venue.Status.REBUTTAL:
-                recipients = set()
-                for paper in venue.papers.all():
-                    recipients.add(paper.submitted_by)
-                    for author in paper.authors.exclude(user__isnull=True):
-                        recipients.add(author.user)
-                deadline_note = (
-                    f" The rebuttal deadline is {venue.rebuttal_deadline:%b %d, %Y %H:%M}."
-                    if venue.rebuttal_deadline else ""
-                )
-                for recipient in recipients:
-                    notify(
-                        recipient,
-                        "rebuttal_open",
-                        f"Rebuttal phase open - {venue}",
-                        f"Reviews are now available and the rebuttal phase is open for your submission(s) to "
-                        f"{venue}.{deadline_note}",
-                        venue=venue,
-                    )
             if venue.status == Venue.Status.CLOSED and previous_status != Venue.Status.CLOSED:
                 sent, chair_count = send_closeout_archive(venue)
                 if not chair_count:

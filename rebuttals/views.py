@@ -6,8 +6,8 @@ from django.utils import timezone
 
 from notifications.services import notify
 from papers.models import Paper
-from papers.permissions import anonymized_reviews, paper_access, reviews_visible_to_author
-from venues.models import Venue, VenueRole
+from papers.permissions import paper_access, visible_reviews
+from venues.models import VenueRole
 
 from .forms import RebuttalForm
 from .models import Rebuttal
@@ -21,9 +21,7 @@ def rebuttal_edit(request, pk):
         raise PermissionDenied("Only an author of this paper can view/submit its rebuttal.")
 
     venue = paper.venue
-    is_open = venue.status == Venue.Status.REBUTTAL and (
-        not venue.rebuttal_deadline or timezone.now() <= venue.rebuttal_deadline
-    )
+    is_open = venue.rebuttal_open
 
     rebuttal = Rebuttal.objects.filter(paper=paper).first() or Rebuttal(paper=paper)
 
@@ -61,9 +59,9 @@ def rebuttal_edit(request, pk):
     else:
         form = RebuttalForm(instance=rebuttal)
 
-    reviews = anonymized_reviews(paper) if reviews_visible_to_author(paper) else []
+    reviews = visible_reviews(paper, access)
 
     return render(request, "rebuttals/rebuttal_form.html", {
         "paper": paper, "venue": venue, "form": form, "rebuttal": rebuttal,
-        "reviews": reviews, "is_open": is_open,
+        "reviews": reviews, "is_open": is_open, "manages": access["manages"],
     })

@@ -33,7 +33,6 @@
           {% if card.manages %}
             <li>{{ card.total_papers }} paper(s) submitted</li>
             <li>{{ card.papers_unassigned }} paper(s) with no reviewer assigned</li>
-            <li>{{ card.papers_awaiting_decision }} paper(s) awaiting decision</li>
           {% endif %}
           {% if card.pending_reviews is not None %}
             <li>{{ card.pending_reviews }} review(s) pending from you</li>

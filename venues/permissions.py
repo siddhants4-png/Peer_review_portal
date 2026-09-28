@@ -61,14 +61,6 @@ def can_assign_papers(user, venue):
     return is_chair_or_cochair(user, venue)
 
 
-def can_manage_decisions(user, venue):
-    if is_chair(user, venue):
-        return True
-    if venue.co_chairs_manage_decisions and has_role(user, venue, VenueRole.Role.CO_CHAIR):
-        return True
-    return False
-
-
 def venue_role_required(*roles, check=None):
     """View decorator: expects `slug` (or `venue_slug`) in the URL kwargs.
 

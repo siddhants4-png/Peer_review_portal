@@ -3,28 +3,27 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
-from django.utils import timezone
 
 from notifications.services import notify
+from reviews.models import ReviewAssignment
 from venues.models import Venue, VenueRole
 
 from .forms import PaperAuthorFormSet, PaperCameraReadyForm, PaperForm, PaperRevisionForm
 from .models import FormatCompliance, Paper, PaperVersion
 from .permissions import (
-    anonymized_reviews,
     average_score,
     can_comment,
     paper_access,
     resolve_manuscript,
-    reviews_visible_to_author,
     visible_comments,
+    visible_reviews,
 )
 
 
 @login_required
 def paper_submit(request, slug):
     venue = get_object_or_404(Venue, slug=slug)
-    if venue.status not in (Venue.Status.SETUP, Venue.Status.SUBMISSION_OPEN):
+    if not venue.submission_open:
         messages.error(request, "Submissions are closed for this venue.")
         return redirect("venues:detail", slug=venue.slug)
 
@@ -120,9 +119,7 @@ def paper_new_version(request, pk):
         raise PermissionDenied("Only an author of this paper can submit a revised manuscript.")
 
     venue = paper.venue
-    decision = getattr(paper, "decision", None)
-    is_open = paper.status != Paper.Status.WITHDRAWN and not (decision and decision.is_released)
-    if not is_open:
+    if paper.status == Paper.Status.WITHDRAWN:
         messages.error(request, "This paper is no longer open for manuscript revisions.")
         return redirect("papers:detail", pk=paper.pk)
 
@@ -140,6 +137,10 @@ def paper_new_version(request, pk):
                 paper.manuscript = version.manuscript.name
                 paper.anonymized_manuscript = version.anonymized_manuscript.name or None
                 paper.save(update_fields=["manuscript", "anonymized_manuscript", "updated_at"])
+
+                paper.assignments.filter(status=ReviewAssignment.Status.COMPLETED).update(
+                    status=ReviewAssignment.Status.ACCEPTED
+                )
 
                 result = form._format_result
                 FormatCompliance.objects.filter(paper=paper).delete()
@@ -222,20 +223,16 @@ def paper_detail(request, pk):
     show_authors = access["manages"] or access["is_author"] or not paper.venue.is_double_blind
 
     my_assignment = paper.assignments.filter(reviewer=request.user).first()
-    decision = getattr(paper, "decision", None)
-    show_decision = decision and (access["manages"] or decision.is_released)
 
-    reviews = []
-    if access["is_author"] and reviews_visible_to_author(paper):
-        reviews = anonymized_reviews(paper)
+    reviews = (
+        visible_reviews(paper, access)
+        if (access["is_author"] or access["is_assigned_reviewer"] or access["manages"])
+        else []
+    )
     rebuttal = getattr(paper, "rebuttal", None)
-    rebuttal_open = paper.venue.status == paper.venue.Status.REBUTTAL and (
-        not paper.venue.rebuttal_deadline or timezone.now() <= paper.venue.rebuttal_deadline
-    )
+    rebuttal_open = paper.venue.rebuttal_open
 
-    can_submit_version = access["is_author"] and paper.status != Paper.Status.WITHDRAWN and not (
-        decision and decision.is_released
-    )
+    can_submit_version = access["is_author"] and paper.status != Paper.Status.WITHDRAWN
     can_submit_camera_ready = access["is_author"] and paper.venue.status == paper.venue.Status.CAMERA_READY
 
     context = {
@@ -243,7 +240,6 @@ def paper_detail(request, pk):
         "manuscript": manuscript,
         "show_authors": show_authors,
         "my_assignment": my_assignment,
-        "decision": decision if show_decision else None,
         "reviews": reviews,
         "rebuttal": rebuttal,
         "rebuttal_open": rebuttal_open,

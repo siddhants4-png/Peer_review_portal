@@ -45,7 +45,6 @@ INSTALLED_APPS = [
     "venues",
     "papers",
     "reviews",
-    "decisions",
     "notifications",
     "rebuttals",
     "discussions",

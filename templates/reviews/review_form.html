@@ -2,7 +2,29 @@
 {% block title %}Review - {{ paper.title }}{% endblock %}
 {% block content %}
 <h1 class="h4 mb-1">Review: {{ paper.title }}</h1>
-<p class="text-muted">{{ paper.venue }}{% if review.is_submitted %} - <span class="badge bg-success">Submitted</span>{% endif %}</p>
+<p class="text-muted">
+  {{ paper.venue }} - Reviewing version {{ version.number }}
+  {% if review.is_submitted %} - <span class="badge bg-success">Submitted</span>{% endif %}
+</p>
+
+{% if is_behind %}
+<div class="alert alert-warning">
+  You have a review pending for v{{ version.number }} - submit it before v{{ paper.latest_version.number }} becomes reviewable.
+</div>
+{% endif %}
+
+{% if past_reviews %}
+<div class="card mb-3"><div class="card-body">
+  <h5 class="card-title">Your past reviews</h5>
+  {% for r in past_reviews %}
+    <div class="border rounded p-2 mb-2">
+      <p class="mb-1"><strong>v{{ r.version.number }}</strong> - {{ r.get_recommendation_display }}
+        {% if r.overall_score %} - Score {{ r.overall_score }}/5{% endif %}</p>
+      <p class="mb-0">{{ r.comments_to_authors|linebreaks }}</p>
+    </div>
+  {% endfor %}
+</div></div>
+{% endif %}
 
 {% if manuscript %}
 <a href="{{ manuscript.url }}" class="btn btn-sm btn-outline-primary mb-3" target="_blank">Download manuscript (PDF)</a>

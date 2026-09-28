@@ -28,5 +28,5 @@ class ReviewCriterionAdmin(admin.ModelAdmin):
 
 @admin.register(Review)
 class ReviewAdmin(admin.ModelAdmin):
-    list_display = ["assignment", "recommendation", "confidence", "submitted_at"]
+    list_display = ["assignment", "version", "recommendation", "confidence", "submitted_at"]
     list_filter = ["recommendation"]

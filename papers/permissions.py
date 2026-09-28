@@ -1,20 +1,13 @@
 from venues.models import Venue, VenueRole
 from venues.permissions import get_roles, is_chair_or_cochair
 
-REVIEWS_VISIBLE_STATUSES = {
-    Venue.Status.REBUTTAL,
-    Venue.Status.DECIDED,
-    Venue.Status.RELEASED,
-    Venue.Status.CAMERA_READY,
-    Venue.Status.CLOSED,
-}
 
-
-def reviews_visible_to_author(paper):
-    """Once the venue moves into (or past) the rebuttal phase, submitted reviews
-    become visible to authors - anonymized, and never comments_to_chair.
+def _show_real_names(paper, access):
+    """Reviewer identity is anonymized to non-managers only under Single or
+    Double blind review. Under Open review (no blinding), everyone sees
+    everyone's real name - who submitted, and who reviewed/commented.
     """
-    return paper.venue.status in REVIEWS_VISIBLE_STATUSES
+    return access["manages"] or paper.venue.blind_mode == Venue.BlindMode.OPEN
 
 
 def reviewer_label_map(paper):
@@ -30,33 +23,48 @@ def reviewer_label_map(paper):
     return {reviewer_id: f"Reviewer {i + 1}" for i, reviewer_id in enumerate(reviewer_ids)}
 
 
-def anonymized_reviews(paper):
-    """Submitted reviews for a paper, numbered "Reviewer 1/2/3..." instead of
-    naming the reviewer - used wherever reviews are shown to authors.
+def visible_reviews(paper, access):
+    """Every submitted review across all manuscript versions, newest version
+    first - visible immediately on submission, no release step. Chairs/
+    co-chairs get the reviewer's real name and their confidential
+    `comments_to_chair`; everyone else (author, other reviewers) gets the
+    anonymous "Reviewer N" label and never sees `comments_to_chair` (the
+    template gates that field on `manages`).
     """
     from reviews.models import Review
 
     labels = reviewer_label_map(paper)
-    reviews = list(
+    show_real_names = _show_real_names(paper, access)
+    reviews = (
         Review.objects.filter(assignment__paper=paper, submitted_at__isnull=False)
-        .select_related("assignment")
-        .order_by("assignment_id")
+        .select_related("assignment__reviewer", "version")
+        .order_by("-version__number", "assignment_id")
     )
     return [
-        {"label": labels.get(r.assignment.reviewer_id, "Reviewer"), "review": r}
+        {
+            "label": r.assignment.reviewer.display_name() if show_real_names else labels.get(r.assignment.reviewer_id, "Reviewer"),
+            "review": r,
+            "version": r.version,
+        }
         for r in reviews
     ]
 
 
 def average_score(paper):
-    """(average overall_score rounded to 1 decimal, count) across this
-    paper's submitted reviews that have a score - or (None, 0) if none do.
+    """(average overall_score rounded to 1 decimal, count) across the
+    *latest version's* submitted reviews that have a score - or (None, 0)
+    if none do. Scoped to the current version so it reflects the current
+    round rather than a stale mix of old-version scores.
     """
     from reviews.models import Review
 
+    latest_version = paper.latest_version
+    if latest_version is None:
+        return None, 0
     scores = list(
         Review.objects.filter(
-            assignment__paper=paper, submitted_at__isnull=False, overall_score__isnull=False
+            assignment__paper=paper, version=latest_version,
+            submitted_at__isnull=False, overall_score__isnull=False,
         ).values_list("overall_score", flat=True)
     )
     if not scores:
@@ -77,15 +85,15 @@ def visible_comments(user, paper, access):
 
     Chairs/co-chairs see everything under real names. Confidential comments
     (a reviewer's private note to the chair) are hidden from everyone else.
-    Reviewer-authored, non-confidential comments are hidden from authors
-    until `reviews_visible_to_author` - the same blind-review timing gate
-    applied to formal reviews - and shown under the reviewer's anonymous
-    label. Author-authored comments are shown as "Author" to reviewer-only
+    Reviewer-authored, non-confidential comments are visible to the author
+    immediately (same as reviews - no release step), anonymized under
+    Single/Double blind and under the reviewer's real name under Open
+    review. Author-authored comments are shown as "Author" to reviewer-only
     viewers on double-blind venues.
     """
     labels = reviewer_label_map(paper)
     is_reviewer_only = access["is_assigned_reviewer"] and not access["manages"]
-    reviews_open = reviews_visible_to_author(paper)
+    show_real_names = _show_real_names(paper, access)
 
     rows = []
     for comment in paper.comments.select_related("author").all():
@@ -94,10 +102,8 @@ def visible_comments(user, paper, access):
 
         if comment.is_confidential and not access["manages"] and poster_id != user.id:
             continue
-        if access["is_author"] and is_reviewer_post and poster_id != user.id and not reviews_open:
-            continue
 
-        if access["manages"]:
+        if show_real_names:
             poster_label = comment.author.display_name() if comment.author else "(removed user)"
         elif is_reviewer_post and poster_id != user.id:
             poster_label = labels[poster_id]

@@ -7,6 +7,7 @@ from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from accounts.models import User
 from papers.models import Paper
@@ -25,7 +26,7 @@ class VenueCreateTests(TestCase):
         resp = self.client.post(reverse("venues:create"), {
             "name": "My Conference", "acronym": "MC", "venue_type": Venue.VenueType.CONFERENCE,
             "year": 2027, "description": "", "blind_mode": Venue.BlindMode.OPEN,
-            "co_chairs_manage_decisions": "on", "chair_email": "newchair@test.com",
+            "chair_email": "newchair@test.com",
         })
         self.assertEqual(resp.status_code, 302)
         venue = Venue.objects.get(acronym="MC")
@@ -38,9 +39,49 @@ class VenueCreateTests(TestCase):
         resp = self.client.get(reverse("venues:create"))
         self.assertContains(resp, "newchair@test.com")
 
+    def test_chair_emailed_when_venue_created(self):
+        self.client.force_login(self.user)
+        self.client.post(reverse("venues:create"), {
+            "name": "My Conference", "acronym": "MC", "venue_type": Venue.VenueType.CONFERENCE,
+            "year": 2027, "description": "", "blind_mode": Venue.BlindMode.OPEN,
+            "chair_email": "newchair@test.com",
+        })
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ["newchair@test.com"])
+        self.assertIn("Chair", mail.outbox[0].subject)
+
     def test_logged_out_user_cannot_create_a_venue(self):
         resp = self.client.get(reverse("venues:create"))
         self.assertEqual(resp.status_code, 302)  # redirected to login
+
+
+class VenueWindowPropertyTests(TestCase):
+    """submission_open and rebuttal_open are date-driven, not manual toggles."""
+
+    def setUp(self):
+        self.venue = Venue.objects.create(name="Test Venue", acronym="TV", year=2026)
+
+    def test_submission_open_by_default(self):
+        self.assertTrue(self.venue.submission_open)
+
+    def test_submission_closed_before_start_date(self):
+        self.venue.submission_start_date = timezone.now() + timezone.timedelta(days=1)
+        self.assertFalse(self.venue.submission_open)
+
+    def test_submission_closed_after_deadline(self):
+        self.venue.submission_deadline = timezone.now() - timezone.timedelta(days=1)
+        self.assertFalse(self.venue.submission_open)
+
+    def test_submission_closed_once_venue_closed(self):
+        self.venue.status = Venue.Status.CLOSED
+        self.assertFalse(self.venue.submission_open)
+
+    def test_rebuttal_open_by_default(self):
+        self.assertTrue(self.venue.rebuttal_open)
+
+    def test_rebuttal_closed_after_deadline(self):
+        self.venue.rebuttal_deadline = timezone.now() - timezone.timedelta(days=1)
+        self.assertFalse(self.venue.rebuttal_open)
 
 
 class CloseoutArchiveTests(TestCase):
@@ -75,9 +116,8 @@ class CloseoutArchiveTests(TestCase):
     def _close_venue(self):
         self.client.force_login(self.chair)
         return self.client.post(reverse("venues:settings", args=[self.venue.slug]), {
-            "name": self.venue.name, "acronym": self.venue.acronym, "venue_type": self.venue.venue_type,
-            "year": self.venue.year, "description": "", "blind_mode": self.venue.blind_mode,
-            "co_chairs_manage_decisions": "on", "status": Venue.Status.CLOSED,
+            "name": self.venue.name, "description": "", "blind_mode": self.venue.blind_mode,
+            "status": Venue.Status.CLOSED,
         })
 
     def test_closeout_email_sent_only_to_chair(self):

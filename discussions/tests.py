@@ -11,9 +11,8 @@ from .models import PaperComment
 
 class PaperCommentTests(TestCase):
     """The discussion thread: authors, assigned reviewers, and chairs can
-    post; reviewer-authored comments stay hidden from authors until the
-    review-release gate opens (same timing as formal reviews) and reviewer
-    identity is always anonymized to the author; confidential comments never
+    post; reviewer-authored comments are visible to the author immediately
+    (no release step) but always anonymized; confidential comments never
     reach the author or other reviewers.
     """
 
@@ -23,9 +22,7 @@ class PaperCommentTests(TestCase):
         self.author = User.objects.create_user(email="author@test.com", password="pw12345!author")
         self.outsider = User.objects.create_user(email="outsider@test.com", password="pw12345!outsider")
 
-        self.venue = Venue.objects.create(
-            name="Test Venue", acronym="TV", year=2026, status=Venue.Status.REVIEWING,
-        )
+        self.venue = Venue.objects.create(name="Test Venue", acronym="TV", year=2026)
         VenueRole.objects.create(venue=self.venue, user=self.chair, role=VenueRole.Role.CHAIR)
         VenueRole.objects.create(venue=self.venue, user=self.reviewer, role=VenueRole.Role.REVIEWER)
         VenueRole.objects.create(venue=self.venue, user=self.author, role=VenueRole.Role.AUTHOR)
@@ -51,26 +48,16 @@ class PaperCommentTests(TestCase):
         resp = self._post(self.outsider)
         self.assertEqual(resp.status_code, 403)
 
-    def test_reviewer_comment_hidden_from_author_before_rebuttal_phase(self):
+    def test_reviewer_comment_visible_to_author_immediately_and_anonymized(self):
         self._post(self.reviewer, body="Needs more baselines.")
-        self.client.force_login(self.author)
-        resp = self.client.get(reverse("papers:detail", args=[self.paper.id]))
-        self.assertNotContains(resp, "Needs more baselines.")
-
-    def test_reviewer_comment_visible_to_author_after_rebuttal_phase_and_anonymized(self):
-        self._post(self.reviewer, body="Needs more baselines.")
-        self.venue.status = Venue.Status.REBUTTAL
-        self.venue.save(update_fields=["status"])
         self.client.force_login(self.author)
         resp = self.client.get(reverse("papers:detail", args=[self.paper.id]))
         self.assertContains(resp, "Needs more baselines.")
         self.assertContains(resp, "Reviewer 1")
         self.assertNotContains(resp, "rev@test.com")
 
-    def test_confidential_comment_hidden_from_author_even_after_rebuttal_opens(self):
+    def test_confidential_comment_hidden_from_author(self):
         self._post(self.reviewer, body="Private flag for the chair.", is_confidential="on")
-        self.venue.status = Venue.Status.REBUTTAL
-        self.venue.save(update_fields=["status"])
         self.client.force_login(self.author)
         resp = self.client.get(reverse("papers:detail", args=[self.paper.id]))
         self.assertNotContains(resp, "Private flag for the chair.")

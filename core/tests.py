@@ -13,9 +13,8 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import User
-from decisions.models import Decision
 from papers.format_check import FormatCheckResult
-from papers.models import Paper, PaperAuthor
+from papers.models import Paper, PaperAuthor, PaperVersion
 from reviews.models import Bid, ConflictOfInterest, Review, ReviewAssignment
 from venues.models import FormatTemplate, Venue, VenueRole
 
@@ -167,11 +166,6 @@ class PermissionMatrixTests(TestCase):
         resp = self.client.get(reverse("papers:detail", args=[self.paper.id]))
         self.assertContains(resp, "author@test.com")
 
-    def test_author_cannot_reach_manager_only_decision_page(self):
-        self.client.force_login(self.author)
-        resp = self.client.get(reverse("decisions:paper_decision", args=[self.paper.id]))
-        self.assertEqual(resp.status_code, 403)
-
     # --- Conflict of interest blocks assignment ---
 
     def test_reviewer_with_coi_cannot_be_assigned(self):
@@ -197,29 +191,12 @@ class PermissionMatrixTests(TestCase):
             ReviewAssignment.objects.filter(paper=self.paper, reviewer=self.reviewer1).exists()
         )
 
-    # --- Decision release gating ---
-
-    def test_decision_hidden_from_author_until_released(self):
-        Decision.objects.create(paper=self.paper, outcome=Decision.Outcome.ACCEPT, decided_by=self.chair)
-        self.client.force_login(self.author)
-        resp = self.client.get(reverse("papers:detail", args=[self.paper.id]))
-        self.assertNotContains(resp, "Strong accept")
-        self.assertIsNone(resp.context["decision"])
-
-    def test_decision_visible_to_author_after_release(self):
-        Decision.objects.create(
-            paper=self.paper, outcome=Decision.Outcome.ACCEPT, decided_by=self.chair,
-            released_at=timezone.now(),
-        )
-        self.client.force_login(self.author)
-        resp = self.client.get(reverse("papers:detail", args=[self.paper.id]))
-        self.assertIsNotNone(resp.context["decision"])
-
 
 class RebuttalTests(TestCase):
-    """Reviews only open up to authors once the venue enters the rebuttal
-    phase, reviewer identity and comments_to_chair stay hidden, and only the
-    paper's own author can write/submit its rebuttal, and only while open.
+    """Reviews are visible to authors immediately on submission (no release
+    step), reviewer identity and comments_to_chair stay hidden, and only the
+    paper's own author can write/submit its rebuttal, and only while the
+    rebuttal deadline hasn't passed.
     """
 
     def setUp(self):
@@ -228,9 +205,7 @@ class RebuttalTests(TestCase):
         self.author = User.objects.create_user(email="author@test.com", password="pw12345!author")
         self.other_author = User.objects.create_user(email="other@test.com", password="pw12345!other")
 
-        self.venue = Venue.objects.create(
-            name="Test Venue", acronym="TV", year=2026, status=Venue.Status.REVIEWING,
-        )
+        self.venue = Venue.objects.create(name="Test Venue", acronym="TV", year=2026)
         VenueRole.objects.create(venue=self.venue, user=self.chair, role=VenueRole.Role.CHAIR)
         VenueRole.objects.create(venue=self.venue, user=self.reviewer, role=VenueRole.Role.REVIEWER)
         VenueRole.objects.create(venue=self.venue, user=self.author, role=VenueRole.Role.AUTHOR)
@@ -239,42 +214,37 @@ class RebuttalTests(TestCase):
             venue=self.venue, title="A Paper", abstract="abs", keywords="k",
             submitted_by=self.author, manuscript="fake.pdf",
         )
+        self.version = PaperVersion.objects.create(
+            paper=self.paper, number=1, manuscript="fake.pdf", submitted_by=self.author,
+        )
         assignment = ReviewAssignment.objects.create(paper=self.paper, reviewer=self.reviewer, assigned_by=self.chair)
         Review.objects.create(
-            assignment=assignment, recommendation=Review.Recommendation.WEAK_ACCEPT, confidence=3,
+            assignment=assignment, version=self.version,
+            recommendation=Review.Recommendation.WEAK_ACCEPT, confidence=3,
             comments_to_authors="Please clarify section 3.",
             comments_to_chair="I'm on the fence, deferring to the other reviewers.",
             submitted_at=timezone.now(),
         )
 
-    def test_reviews_hidden_from_author_before_rebuttal_phase(self):
-        self.client.force_login(self.author)
-        resp = self.client.get(reverse("papers:detail", args=[self.paper.id]))
-        self.assertNotContains(resp, "Please clarify section 3.")
-
-    def test_reviews_visible_to_author_during_rebuttal_phase(self):
-        self.venue.status = Venue.Status.REBUTTAL
-        self.venue.save(update_fields=["status"])
+    def test_reviews_visible_to_author_immediately(self):
         self.client.force_login(self.author)
         resp = self.client.get(reverse("papers:detail", args=[self.paper.id]))
         self.assertContains(resp, "Please clarify section 3.")
         self.assertContains(resp, "Reviewer 1")
 
     def test_comments_to_chair_never_shown_to_author(self):
-        self.venue.status = Venue.Status.REBUTTAL
-        self.venue.save(update_fields=["status"])
         self.client.force_login(self.author)
         resp = self.client.get(reverse("papers:detail", args=[self.paper.id]))
         self.assertNotContains(resp, "I'm on the fence")
 
     def test_reviewer_identity_not_leaked_to_author(self):
-        self.venue.status = Venue.Status.REBUTTAL
-        self.venue.save(update_fields=["status"])
         self.client.force_login(self.author)
         resp = self.client.get(reverse("papers:detail", args=[self.paper.id]))
         self.assertNotContains(resp, "rev@test.com")
 
-    def test_rebuttal_edit_blocked_outside_rebuttal_phase(self):
+    def test_rebuttal_edit_blocked_after_deadline(self):
+        self.venue.rebuttal_deadline = timezone.now() - timezone.timedelta(days=1)
+        self.venue.save(update_fields=["rebuttal_deadline"])
         self.client.force_login(self.author)
         resp = self.client.post(reverse("rebuttals:edit", args=[self.paper.id]), {
             "content": "Thanks for the feedback.", "submit_final": "1",
@@ -282,15 +252,11 @@ class RebuttalTests(TestCase):
         self.assertEqual(resp.status_code, 403)
 
     def test_non_author_cannot_access_rebuttal(self):
-        self.venue.status = Venue.Status.REBUTTAL
-        self.venue.save(update_fields=["status"])
         self.client.force_login(self.other_author)
         resp = self.client.get(reverse("rebuttals:edit", args=[self.paper.id]))
         self.assertEqual(resp.status_code, 403)
 
-    def test_author_can_submit_rebuttal_during_open_phase(self):
-        self.venue.status = Venue.Status.REBUTTAL
-        self.venue.save(update_fields=["status"])
+    def test_author_can_submit_rebuttal_while_open(self):
         self.client.force_login(self.author)
         resp = self.client.post(reverse("rebuttals:edit", args=[self.paper.id]), {
             "content": "Thanks for the feedback.", "submit_final": "1",
@@ -300,15 +266,13 @@ class RebuttalTests(TestCase):
         self.assertTrue(self.paper.rebuttal.is_submitted)
         self.assertEqual(self.paper.rebuttal.content, "Thanks for the feedback.")
 
-    def test_chair_sees_rebuttal_on_decision_page(self):
-        self.venue.status = Venue.Status.REBUTTAL
-        self.venue.save(update_fields=["status"])
+    def test_chair_sees_rebuttal_on_paper_detail(self):
         self.client.force_login(self.author)
         self.client.post(reverse("rebuttals:edit", args=[self.paper.id]), {
             "content": "Thanks for the feedback.", "submit_final": "1",
         })
         self.client.force_login(self.chair)
-        resp = self.client.get(reverse("decisions:paper_decision", args=[self.paper.id]))
+        resp = self.client.get(reverse("papers:detail", args=[self.paper.id]))
         self.assertContains(resp, "Thanks for the feedback.")
 
 
@@ -324,7 +288,7 @@ class FormatComplianceTests(TestCase):
             font_keywords="times", min_font_size_pt="10.0", page_limit=6,
         )
         self.venue = Venue.objects.create(
-            name="Test Venue", acronym="TV", year=2026, status=Venue.Status.SUBMISSION_OPEN,
+            name="Test Venue", acronym="TV", year=2026,
             format_template=self.template, blind_mode=Venue.BlindMode.OPEN,
         )
         VenueRole.objects.create(venue=self.venue, user=self.author, role=VenueRole.Role.AUTHOR)

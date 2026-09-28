@@ -4,9 +4,9 @@
 <a href="{% url 'papers:detail' paper.id %}">&larr; Back to paper</a>
 <h1 class="h4 mt-2 mb-3">Rebuttal - {{ paper.title }}</h1>
 
-{% include "papers/_reviews_readonly.html" %}
+{% include "papers/_reviews.html" %}
 {% if not reviews %}
-  <div class="alert alert-secondary">Reviews aren't visible yet - they'll appear here once the rebuttal phase opens.</div>
+  <div class="alert alert-secondary">No reviews have been submitted yet.</div>
 {% endif %}
 
 <div class="card mb-3"><div class="card-body">

@@ -62,7 +62,6 @@
 <div class="card mb-3"><div class="card-body">
   <h5 class="card-title">Manage this paper</h5>
   <a href="{% url 'reviews:assign_paper' paper.id %}" class="btn btn-sm btn-primary">Assign / view reviewers</a>
-  <a href="{% url 'decisions:paper_decision' paper.id %}" class="btn btn-sm btn-secondary">Reviews &amp; decision</a>
   {% if paper.format_compliance %}
     <div class="mt-2">
       {% if paper.format_compliance.passed %}
@@ -87,14 +86,14 @@
   <h5 class="card-title">Your review</h5>
   <p>Status: {{ my_assignment.get_status_display }}{% if my_assignment.due_date %} - due {{ my_assignment.due_date|date:"M j, Y" }}{% endif %}</p>
   <a href="{% url 'reviews:review_form' my_assignment.id %}" class="btn btn-sm btn-primary">
-    {% if my_assignment.review.is_submitted %}View / edit your review{% else %}Write your review{% endif %}
+    {% if my_assignment.status == "completed" %}View / edit your review{% else %}Write your review{% endif %}
   </a>
 </div></div>
 {% endif %}
 
-{% if is_author %}
-  {% include "papers/_reviews_readonly.html" %}
+{% include "papers/_reviews.html" %}
 
+{% if is_author %}
   {% if rebuttal or rebuttal_open %}
   <div class="card mb-3"><div class="card-body">
     <h5 class="card-title">Rebuttal</h5>
@@ -110,14 +109,6 @@
 <div class="card mb-3"><div class="card-body">
   <h5 class="card-title">Author rebuttal</h5>
   <p>{{ rebuttal.content|linebreaks }}</p>
-</div></div>
-{% endif %}
-
-{% if decision %}
-<div class="card mb-3"><div class="card-body">
-  <h5 class="card-title">Decision</h5>
-  <p class="fw-bold">{{ decision.get_outcome_display }}</p>
-  {% if decision.summary_for_authors %}<p>{{ decision.summary_for_authors|linebreaks }}</p>{% endif %}
 </div></div>
 {% endif %}
 

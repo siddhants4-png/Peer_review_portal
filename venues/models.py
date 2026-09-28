@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.db import models
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.text import slugify
 
 
@@ -114,12 +115,7 @@ class Venue(models.Model):
         OPEN = "open", "Open (no blinding)"
 
     class Status(models.TextChoices):
-        SETUP = "setup", "Setup"
-        SUBMISSION_OPEN = "submission_open", "Submission open"
-        REVIEWING = "reviewing", "Reviewing"
-        REBUTTAL = "rebuttal", "Author rebuttal"
-        DECIDED = "decided", "Decisions recorded"
-        RELEASED = "released", "Decisions released"
+        OPEN = "open", "Open"
         CAMERA_READY = "camera_ready", "Camera-ready"
         CLOSED = "closed", "Closed"
 
@@ -131,17 +127,16 @@ class Venue(models.Model):
     description = models.TextField(blank=True)
 
     blind_mode = models.CharField(max_length=10, choices=BlindMode.choices, default=BlindMode.DOUBLE)
-    co_chairs_manage_decisions = models.BooleanField(
-        default=True, help_text="Allow Co-Chairs to record and release decisions, not only the Chair."
-    )
 
+    submission_start_date = models.DateTimeField(
+        null=True, blank=True, help_text="When authors may begin submitting papers. Leave blank to allow submissions immediately."
+    )
     submission_deadline = models.DateTimeField(null=True, blank=True)
     review_deadline = models.DateTimeField(null=True, blank=True)
     rebuttal_deadline = models.DateTimeField(null=True, blank=True)
-    decision_date = models.DateTimeField(null=True, blank=True)
     camera_ready_deadline = models.DateTimeField(null=True, blank=True)
 
-    status = models.CharField(max_length=20, choices=Status.choices, default=Status.SETUP)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.OPEN)
 
     format_template = models.ForeignKey(
         FormatTemplate, on_delete=models.SET_NULL, null=True, blank=True, related_name="venues",
@@ -191,6 +186,25 @@ class Venue(models.Model):
     @property
     def is_single_blind(self):
         return self.blind_mode == self.BlindMode.SINGLE
+
+    @property
+    def submission_open(self):
+        if self.status == self.Status.CLOSED:
+            return False
+        now = timezone.now()
+        if self.submission_start_date and now < self.submission_start_date:
+            return False
+        if self.submission_deadline and now > self.submission_deadline:
+            return False
+        return True
+
+    @property
+    def rebuttal_open(self):
+        if self.status == self.Status.CLOSED:
+            return False
+        if self.rebuttal_deadline and timezone.now() > self.rebuttal_deadline:
+            return False
+        return True
 
     @property
     def effective_page_limit(self):

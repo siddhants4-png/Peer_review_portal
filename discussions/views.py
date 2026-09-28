@@ -5,7 +5,7 @@ from django.shortcuts import get_object_or_404, redirect
 
 from notifications.services import notify
 from papers.models import Paper
-from papers.permissions import can_comment, paper_access, reviews_visible_to_author
+from papers.permissions import can_comment, paper_access
 from venues.models import VenueRole
 
 from .forms import PaperCommentForm
@@ -27,7 +27,7 @@ def _comment_recipients(paper, access, is_confidential):
     if access["is_author"]:
         for assignment in paper.assignments.select_related("reviewer"):
             recipients.add(assignment.reviewer)
-    elif reviews_visible_to_author(paper):
+    else:
         recipients.add(paper.submitted_by)
         for author in paper.authors.exclude(user__isnull=True):
             recipients.add(author.user)

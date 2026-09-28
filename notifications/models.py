@@ -4,6 +4,7 @@ from django.db import models
 
 class Notification(models.Model):
     class Kind(models.TextChoices):
+        VENUE_CREATED = "venue_created", "Venue created"
         ROLE_GRANTED = "role_granted", "Role granted"
         ROLE_REVOKED = "role_revoked", "Role revoked"
         PAPER_SUBMITTED = "paper_submitted", "Paper submitted"

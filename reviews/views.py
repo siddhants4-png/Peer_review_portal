@@ -6,11 +6,13 @@ from django.utils import timezone
 
 from notifications.services import notify
 from papers.models import Paper
+from papers.permissions import resolve_manuscript
 from venues.models import Venue, VenueRole
 from venues.permissions import can_assign_papers, is_reviewer, venue_role_required
 
 from .forms import ReviewForm
 from .models import Bid, ConflictOfInterest, Review, ReviewAssignment
+from .services import pending_version_for
 
 
 @venue_role_required(check=is_reviewer)
@@ -162,13 +164,22 @@ def review_form(request, assignment_id):
         raise PermissionDenied("This isn't your review assignment.")
 
     venue = assignment.paper.venue
-    review = Review.objects.filter(assignment=assignment).first() or Review(assignment=assignment)
+    version = pending_version_for(assignment)
+    review = Review.objects.filter(assignment=assignment, version=version).first() or Review(
+        assignment=assignment, version=version
+    )
     criteria = list(venue.review_criteria.all())
+    past_reviews = (
+        Review.objects.filter(assignment=assignment).exclude(version=version)
+        .select_related("version").order_by("version__number")
+    )
+    is_behind = version.number != assignment.paper.latest_version.number
 
     if request.method == "POST":
         form = ReviewForm(request.POST, instance=review)
         if form.is_valid():
             review = form.save(commit=False)
+            review.version = version
             scores = {}
             for c in criteria:
                 raw = request.POST.get(f"criterion_{c.id}")
@@ -191,7 +202,8 @@ def review_form(request, assignment_id):
     criteria_with_scores = [(c, review.criterion_scores.get(str(c.id), "")) for c in criteria]
 
     return render(request, "reviews/review_form.html", {
-        "assignment": assignment, "paper": assignment.paper, "form": form,
-        "criteria_with_scores": criteria_with_scores, "review": review,
-        "manuscript": assignment.paper.manuscript_for(request.user, {VenueRole.Role.REVIEWER}),
+        "assignment": assignment, "paper": assignment.paper, "form": form, "version": version,
+        "criteria_with_scores": criteria_with_scores, "review": review, "past_reviews": past_reviews,
+        "is_behind": is_behind,
+        "manuscript": resolve_manuscript(version.manuscript, version.anonymized_manuscript, venue, {VenueRole.Role.REVIEWER}),
     })

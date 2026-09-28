@@ -97,7 +97,11 @@ class Review(models.Model):
         HIGH = 4, "Confident"
         EXPERT = 5, "Expert in this area"
 
-    assignment = models.OneToOneField(ReviewAssignment, on_delete=models.CASCADE, related_name="review")
+    assignment = models.ForeignKey(ReviewAssignment, on_delete=models.CASCADE, related_name="reviews")
+    version = models.ForeignKey(
+        "papers.PaperVersion", on_delete=models.CASCADE, related_name="reviews",
+        help_text="The manuscript version this review evaluates.",
+    )
     recommendation = models.CharField(max_length=20, choices=Recommendation.choices)
     confidence = models.PositiveSmallIntegerField(choices=Confidence.choices)
     overall_score = models.PositiveSmallIntegerField(
@@ -114,8 +118,14 @@ class Review(models.Model):
     submitted_at = models.DateTimeField(null=True, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    class Meta:
+        ordering = ["version__number"]
+        constraints = [
+            models.UniqueConstraint(fields=["assignment", "version"], name="unique_review_per_assignment_version")
+        ]
+
     def __str__(self):
-        return f"Review of {self.assignment.paper} by {self.assignment.reviewer}"
+        return f"Review of {self.assignment.paper} v{self.version.number} by {self.assignment.reviewer}"
 
     @property
     def is_submitted(self):

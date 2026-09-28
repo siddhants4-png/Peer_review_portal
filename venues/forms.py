@@ -15,9 +15,9 @@ class VenueForm(forms.ModelForm):
         model = Venue
         fields = [
             "name", "acronym", "venue_type", "year", "description", "blind_mode",
-            "co_chairs_manage_decisions", "format_template", "format_page_limit", "format_check_enforced",
-            "submission_deadline", "review_deadline", "rebuttal_deadline",
-            "decision_date", "camera_ready_deadline",
+            "format_template", "format_page_limit", "format_check_enforced",
+            "submission_start_date", "submission_deadline", "review_deadline", "rebuttal_deadline",
+            "camera_ready_deadline",
         ]
         widgets = {
             "name": forms.TextInput(attrs={"class": "form-control"}),
@@ -28,10 +28,10 @@ class VenueForm(forms.ModelForm):
             "blind_mode": forms.Select(attrs={"class": "form-select"}),
             "format_template": forms.Select(attrs={"class": "form-select"}),
             "format_page_limit": forms.NumberInput(attrs={"class": "form-control", "placeholder": "Use template default"}),
+            "submission_start_date": DATETIME_WIDGET,
             "submission_deadline": DATETIME_WIDGET,
             "review_deadline": DATETIME_WIDGET,
             "rebuttal_deadline": DATETIME_WIDGET,
-            "decision_date": DATETIME_WIDGET,
             "camera_ready_deadline": DATETIME_WIDGET,
         }
 
@@ -40,10 +40,10 @@ class VenueSettingsForm(forms.ModelForm):
     class Meta:
         model = Venue
         fields = [
-            "name", "description", "blind_mode", "co_chairs_manage_decisions", "status",
+            "name", "description", "blind_mode", "status",
             "format_template", "format_page_limit", "format_check_enforced",
-            "submission_deadline", "review_deadline", "rebuttal_deadline",
-            "decision_date", "camera_ready_deadline",
+            "submission_start_date", "submission_deadline", "review_deadline", "rebuttal_deadline",
+            "camera_ready_deadline",
         ]
         widgets = {
             "name": forms.TextInput(attrs={"class": "form-control"}),
@@ -52,10 +52,10 @@ class VenueSettingsForm(forms.ModelForm):
             "status": forms.Select(attrs={"class": "form-select"}),
             "format_template": forms.Select(attrs={"class": "form-select"}),
             "format_page_limit": forms.NumberInput(attrs={"class": "form-control", "placeholder": "Use template default"}),
+            "submission_start_date": DATETIME_WIDGET,
             "submission_deadline": DATETIME_WIDGET,
             "review_deadline": DATETIME_WIDGET,
             "rebuttal_deadline": DATETIME_WIDGET,
-            "decision_date": DATETIME_WIDGET,
             "camera_ready_deadline": DATETIME_WIDGET,
         }
 

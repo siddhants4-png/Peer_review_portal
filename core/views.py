@@ -1,5 +1,5 @@
 from django.contrib.auth.decorators import login_required
-from django.db.models import Count, Q
+from django.db.models import Count
 from django.shortcuts import render
 
 from papers.models import Paper
@@ -43,15 +43,15 @@ def dashboard(request):
             card["papers_unassigned"] = (
                 papers.annotate(n_assignments=Count("assignments")).filter(n_assignments=0).count()
             )
-            card["papers_awaiting_decision"] = papers.filter(
-                status=Paper.Status.UNDER_REVIEW
-            ).exclude(decision__isnull=False).count()
 
         if VenueRole.Role.REVIEWER in roles or user.is_superuser:
-            my_assignments = ReviewAssignment.objects.filter(reviewer=user, paper__venue=venue)
-            card["pending_reviews"] = my_assignments.filter(
-                Q(review__isnull=True) | Q(review__submitted_at__isnull=True)
-            ).count()
+            my_assignments = ReviewAssignment.objects.filter(reviewer=user, paper__venue=venue).select_related("paper")
+            pending = 0
+            for a in my_assignments:
+                latest = a.paper.latest_version
+                if latest and not a.reviews.filter(version=latest, submitted_at__isnull=False).exists():
+                    pending += 1
+            card["pending_reviews"] = pending
 
         if VenueRole.Role.AUTHOR in roles:
             card["my_papers"] = Paper.objects.filter(venue=venue, submitted_by=user).count()
