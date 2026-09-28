@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Camera-ready manuscript - {{ paper.title }}{% endblock %}
+{% block content %}
+<a href="{% url 'papers:detail' paper.id %}">&larr; Back to paper</a>
+<h1 class="h4 mt-2 mb-3">Camera-ready manuscript - {{ paper.title }}</h1>
+
+<form method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  <div class="card mb-3"><div class="card-body">
+    {% for field in form %}
+      <div class="mb-3">
+        <label class="form-label">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+        {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+      </div>
+    {% endfor %}
+  </div></div>
+  <button type="submit" class="btn btn-primary">Submit camera-ready manuscript</button>
+</form>
+{% endblock %}

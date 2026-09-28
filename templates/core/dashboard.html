@@ -3,9 +3,7 @@
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
   <h1 class="h3 mb-0">Your dashboard</h1>
-  {% if is_superuser %}
   <a href="{% url 'venues:create' %}" class="btn btn-primary">+ New Venue</a>
-  {% endif %}
 </div>
 
 {% if not cards %}

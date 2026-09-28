@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Rebuttal - {{ paper.title }}{% endblock %}
+{% block content %}
+<a href="{% url 'papers:detail' paper.id %}">&larr; Back to paper</a>
+<h1 class="h4 mt-2 mb-3">Rebuttal - {{ paper.title }}</h1>
+
+{% include "papers/_reviews_readonly.html" %}
+{% if not reviews %}
+  <div class="alert alert-secondary">Reviews aren't visible yet - they'll appear here once the rebuttal phase opens.</div>
+{% endif %}
+
+<div class="card mb-3"><div class="card-body">
+  <h5 class="card-title">Your response</h5>
+  {% if not is_open %}
+    <div class="alert alert-secondary">
+      {% if rebuttal.is_submitted %}The rebuttal phase for this venue is closed. Your submitted response is shown below.
+      {% else %}The rebuttal phase for this venue isn't open, so you can't submit a response yet.{% endif %}
+    </div>
+  {% endif %}
+  <form method="post">
+    {% csrf_token %}
+    <div class="mb-3">
+      <label class="form-label">{{ form.content.label }}</label>
+      {% if is_open %}
+        {{ form.content }}
+      {% else %}
+        <p>{{ rebuttal.content|default:"(no response submitted)"|linebreaks }}</p>
+      {% endif %}
+      {% for error in form.content.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+    </div>
+    {% if is_open %}
+      <button type="submit" name="save_draft" class="btn btn-outline-secondary">Save draft</button>
+      <button type="submit" name="submit_final" value="1" class="btn btn-primary">Submit rebuttal</button>
+    {% endif %}
+  </form>
+</div></div>
+{% endblock %}

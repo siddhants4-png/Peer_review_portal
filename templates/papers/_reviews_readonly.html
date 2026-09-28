@@ -1,0 +1,13 @@
+{% if reviews %}
+<div class="card mb-3"><div class="card-body">
+  <h5 class="card-title">Reviews ({{ reviews|length }})</h5>
+  {% for row in reviews %}
+    <div class="border rounded p-2 mb-2">
+      <p class="mb-1"><strong>{{ row.label }}</strong> -
+        {{ row.review.get_recommendation_display }} (confidence: {{ row.review.get_confidence_display }})
+        {% if row.review.overall_score %}<span class="badge bg-light text-dark border">Score: {{ row.review.overall_score }} / 5</span>{% endif %}</p>
+      <p class="mb-0">{{ row.review.comments_to_authors|linebreaks }}</p>
+    </div>
+  {% endfor %}
+</div></div>
+{% endif %}

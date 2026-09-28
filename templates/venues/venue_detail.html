@@ -7,6 +7,10 @@
     <span class="badge bg-light text-dark border">{{ venue.get_status_display }}</span>
     <span class="badge bg-light text-dark border">{{ venue.get_venue_type_display }}</span>
     <span class="badge bg-light text-dark border">{{ venue.get_blind_mode_display }}</span>
+    {% if venue.format_template %}
+      <span class="badge bg-light text-dark border">Format: {{ venue.format_template.name }}</span>
+      {% if venue.effective_page_limit %}<span class="badge bg-light text-dark border">Page limit: {{ venue.effective_page_limit }}</span>{% endif %}
+    {% endif %}
   </div>
   {% if can_manage_settings %}
   <a href="{% url 'venues:settings' venue.slug %}" class="btn btn-outline-secondary btn-sm">Venue settings</a>

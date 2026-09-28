@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Submit a revised manuscript - {{ paper.title }}{% endblock %}
+{% block content %}
+<a href="{% url 'papers:detail' paper.id %}">&larr; Back to paper</a>
+<h1 class="h4 mt-2 mb-3">Submit a revised manuscript - {{ paper.title }}</h1>
+
+{% if venue.format_template %}
+<div class="card mb-3 border-info"><div class="card-body">
+  <h5 class="card-title">Required format - {{ venue.format_template.name }}</h5>
+  <ul class="mb-0">
+    {% for item in venue.format_checklist_items %}<li>{{ item }}</li>{% endfor %}
+  </ul>
+</div></div>
+{% endif %}
+
+<form method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  <div class="card mb-3"><div class="card-body">
+    <h5 class="card-title">New version</h5>
+    {% for field in form %}
+      <div class="mb-3">
+        <label class="form-label">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+        {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+      </div>
+    {% endfor %}
+  </div></div>
+  <button type="submit" class="btn btn-primary">Submit revised manuscript</button>
+</form>
+{% endblock %}

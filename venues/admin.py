@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Track, Venue, VenueRole
+from .models import FormatTemplate, Track, Venue, VenueRole
 
 
 class VenueRoleInline(admin.TabularInline):
@@ -39,3 +39,10 @@ class VenueRoleAdmin(admin.ModelAdmin):
 class TrackAdmin(admin.ModelAdmin):
     list_display = ["name", "venue"]
     list_filter = ["venue"]
+
+
+@admin.register(FormatTemplate)
+class FormatTemplateAdmin(admin.ModelAdmin):
+    list_display = ["name", "family", "page_size", "columns", "min_font_size_pt", "page_limit", "is_active"]
+    list_filter = ["family", "is_active"]
+    search_fields = ["name"]

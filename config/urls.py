@@ -12,6 +12,8 @@ urlpatterns = [
     path("reviews/", include("reviews.urls")),
     path("decisions/", include("decisions.urls")),
     path("notifications/", include("notifications.urls")),
+    path("rebuttals/", include("rebuttals.urls")),
+    path("discussions/", include("discussions.urls")),
 ]
 
 if settings.DEBUG:

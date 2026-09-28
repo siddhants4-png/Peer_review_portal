@@ -11,7 +11,9 @@ def _paper_upload_path(instance, filename, prefix=""):
     # disambiguates same-named files by suffixing them, so collisions are safe.
     import uuid
 
-    return f"venues/{instance.venue_id}/papers/{uuid.uuid4().hex}/{prefix}{filename}"
+    # PaperVersion doesn't have its own venue FK - it's reached via .paper.
+    venue_id = instance.venue_id if hasattr(instance, "venue_id") else instance.paper.venue_id
+    return f"venues/{venue_id}/papers/{uuid.uuid4().hex}/{prefix}{filename}"
 
 
 def manuscript_path(instance, filename):
@@ -75,6 +77,10 @@ class Paper(models.Model):
     def keyword_list(self):
         return [k.strip() for k in self.keywords.split(",") if k.strip()]
 
+    @property
+    def latest_version(self):
+        return self.versions.first()
+
     def manuscript_for(self, user, venue_roles):
         """Return the manuscript FileField a given viewer is allowed to see,
         respecting the venue's blind-review mode. venue_roles is the set of
@@ -88,6 +94,57 @@ class Paper(models.Model):
         if self.venue.is_double_blind and is_reviewer_only:
             return self.anonymized_manuscript or self.manuscript
         return self.manuscript
+
+
+class FormatCompliance(models.Model):
+    """Snapshot of the automated format-check result at submission time."""
+
+    paper = models.OneToOneField(Paper, on_delete=models.CASCADE, related_name="format_compliance")
+    template = models.ForeignKey(
+        "venues.FormatTemplate", on_delete=models.SET_NULL, null=True, related_name="+"
+    )
+    page_count = models.PositiveIntegerField(null=True, blank=True)
+    passed = models.BooleanField(default=False)
+    issues = models.JSONField(default=list, blank=True)
+    detail = models.JSONField(default=dict, blank=True)
+    checked_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Format check for {self.paper} ({'passed' if self.passed else 'failed'})"
+
+
+class PaperVersion(models.Model):
+    """A snapshot of the manuscript at one point in the review cycle.
+
+    Created on the initial submission (number=1) and again each time the
+    author uploads a revision. `Paper.manuscript`/`anonymized_manuscript`
+    always mirror the latest version, so existing code that reads those
+    fields (blind-review resolution, format checks, decisions) keeps working
+    unchanged - this table exists purely as append-only history.
+    """
+
+    paper = models.ForeignKey(Paper, on_delete=models.CASCADE, related_name="versions")
+    number = models.PositiveSmallIntegerField()
+    manuscript = models.FileField(upload_to=manuscript_path, validators=[PDF_VALIDATOR])
+    anonymized_manuscript = models.FileField(
+        upload_to=anonymized_manuscript_path, validators=[PDF_VALIDATOR], null=True, blank=True,
+    )
+    change_note = models.TextField(
+        blank=True, help_text="What changed since the previous version, e.g. in response to reviewer comments.",
+    )
+    submitted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="paper_versions"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-number"]
+        constraints = [
+            models.UniqueConstraint(fields=["paper", "number"], name="unique_version_number_per_paper")
+        ]
+
+    def __str__(self):
+        return f"{self.paper} v{self.number}"
 
 
 class PaperAuthor(models.Model):

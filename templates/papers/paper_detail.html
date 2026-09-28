@@ -3,7 +3,10 @@
 {% block content %}
 <a href="{% url 'papers:venue_list' paper.venue.slug %}">&larr; Back to papers</a>
 <h1 class="h4 mt-2">{{ paper.title }}</h1>
-<p class="text-muted">Paper #{{ paper.id }} - {{ paper.venue }} - <span class="badge bg-light text-dark border">{{ paper.get_status_display }}</span></p>
+<p class="text-muted">
+  Paper #{{ paper.id }} - {{ paper.venue }} - <span class="badge bg-light text-dark border">{{ paper.get_status_display }}</span>
+  {% if avg_score.0 %}<span class="badge bg-primary">Avg score: {{ avg_score.0 }} / 5 ({{ avg_score.1 }})</span>{% endif %}
+</p>
 
 <div class="card mb-3"><div class="card-body">
   <h5 class="card-title">Abstract</h5>
@@ -13,6 +16,33 @@
   {% if manuscript %}
     <a href="{{ manuscript.url }}" class="btn btn-sm btn-outline-primary" target="_blank">Download manuscript (PDF)</a>
   {% endif %}
+  {% if paper.camera_ready_manuscript %}
+    <a href="{{ paper.camera_ready_manuscript.url }}" class="btn btn-sm btn-outline-success" target="_blank">Download camera-ready (PDF)</a>
+  {% endif %}
+  {% if can_submit_camera_ready %}
+    <a href="{% url 'papers:camera_ready' paper.id %}" class="btn btn-sm btn-success">
+      {% if paper.camera_ready_manuscript %}Replace camera-ready manuscript{% else %}Submit camera-ready manuscript{% endif %}
+    </a>
+  {% endif %}
+</div></div>
+
+<div class="card mb-3"><div class="card-body">
+  <h5 class="card-title">Manuscript versions</h5>
+  {% if can_submit_version %}
+    <a href="{% url 'papers:new_version' paper.id %}" class="btn btn-sm btn-primary mb-2">Submit a revised manuscript</a>
+  {% endif %}
+  <ul class="list-unstyled mb-0">
+    {% for row in version_rows %}
+      <li class="border-bottom py-1">
+        <strong>v{{ row.version.number }}</strong> - {{ row.version.created_at|date:"M j, Y H:i" }}
+        {% if row.version.submitted_by %}by {{ row.version.submitted_by.display_name }}{% endif %}
+        <a href="{{ row.manuscript.url }}" class="ms-1" target="_blank">download</a>
+        {% if row.version.change_note %}<div class="small text-muted">{{ row.version.change_note|linebreaks }}</div>{% endif %}
+      </li>
+    {% empty %}
+      <li class="text-muted">No versions on record.</li>
+    {% endfor %}
+  </ul>
 </div></div>
 
 {% if show_authors %}
@@ -33,6 +63,22 @@
   <h5 class="card-title">Manage this paper</h5>
   <a href="{% url 'reviews:assign_paper' paper.id %}" class="btn btn-sm btn-primary">Assign / view reviewers</a>
   <a href="{% url 'decisions:paper_decision' paper.id %}" class="btn btn-sm btn-secondary">Reviews &amp; decision</a>
+  {% if paper.format_compliance %}
+    <div class="mt-2">
+      {% if paper.format_compliance.passed %}
+        <span class="badge bg-success">Format check passed</span>
+      {% else %}
+        <span class="badge bg-warning text-dark">Format check flagged issues</span>
+      {% endif %}
+      {% if paper.format_compliance.page_count %}<span class="text-muted small">- {{ paper.format_compliance.page_count }} pages</span>{% endif %}
+      {% if paper.format_compliance.issues %}
+        <details class="small mt-1">
+          <summary>View details</summary>
+          <ul class="mb-0">{% for issue in paper.format_compliance.issues %}<li>{{ issue }}</li>{% endfor %}</ul>
+        </details>
+      {% endif %}
+    </div>
+  {% endif %}
 </div></div>
 {% endif %}
 
@@ -46,11 +92,72 @@
 </div></div>
 {% endif %}
 
+{% if is_author %}
+  {% include "papers/_reviews_readonly.html" %}
+
+  {% if rebuttal or rebuttal_open %}
+  <div class="card mb-3"><div class="card-body">
+    <h5 class="card-title">Rebuttal</h5>
+    {% if rebuttal.is_submitted %}
+      <p>{{ rebuttal.content|linebreaks }}</p>
+    {% endif %}
+    <a href="{% url 'rebuttals:edit' paper.id %}" class="btn btn-sm btn-primary">
+      {% if rebuttal.is_submitted %}View / edit your rebuttal{% else %}Write your rebuttal{% endif %}
+    </a>
+  </div></div>
+  {% endif %}
+{% elif rebuttal.is_submitted and manages or rebuttal.is_submitted and is_assigned_reviewer %}
+<div class="card mb-3"><div class="card-body">
+  <h5 class="card-title">Author rebuttal</h5>
+  <p>{{ rebuttal.content|linebreaks }}</p>
+</div></div>
+{% endif %}
+
 {% if decision %}
 <div class="card mb-3"><div class="card-body">
   <h5 class="card-title">Decision</h5>
   <p class="fw-bold">{{ decision.get_outcome_display }}</p>
   {% if decision.summary_for_authors %}<p>{{ decision.summary_for_authors|linebreaks }}</p>{% endif %}
+</div></div>
+{% endif %}
+
+{% if can_comment %}
+<div class="card mb-3"><div class="card-body">
+  <h5 class="card-title">Discussion</h5>
+  {% for row in comments %}
+    <div class="border rounded p-2 mb-2">
+      <p class="mb-1">
+        <strong>{{ row.poster_label }}</strong>
+        <span class="text-muted small">- {{ row.comment.created_at|date:"M j, Y H:i" }}</span>
+        {% if row.comment.version_id %}<span class="badge bg-light text-dark border">on v{{ row.comment.version.number }}</span>{% endif %}
+        {% if row.comment.is_confidential %}<span class="badge bg-warning text-dark">Confidential</span>{% endif %}
+      </p>
+      {% if row.comment.body %}<p class="mb-1">{{ row.comment.body|linebreaks }}</p>{% endif %}
+      {% if row.comment.attachment %}
+        <a href="{{ row.comment.attachment.url }}" class="btn btn-sm btn-outline-secondary" target="_blank">Download attachment</a>
+      {% endif %}
+    </div>
+  {% empty %}
+    <p class="text-muted">No comments yet.</p>
+  {% endfor %}
+
+  <form method="post" action="{% url 'discussions:add_comment' paper.id %}" enctype="multipart/form-data" class="mt-3">
+    {% csrf_token %}
+    <div class="mb-2">
+      <textarea name="body" class="form-control" rows="3" placeholder="Write a comment (optional if attaching a file)..."></textarea>
+    </div>
+    <div class="mb-2">
+      <label class="form-label small">Attach a file (e.g. your marked-up copy of the manuscript)</label>
+      <input type="file" name="attachment" class="form-control">
+    </div>
+    {% if can_flag_confidential %}
+      <div class="form-check mb-2">
+        <input type="checkbox" name="is_confidential" value="on" class="form-check-input" id="confidentialCheck">
+        <label class="form-check-label small" for="confidentialCheck">Confidential - only visible to the Chair/Co-Chairs</label>
+      </div>
+    {% endif %}
+    <button type="submit" class="btn btn-sm btn-primary">Post comment</button>
+  </form>
 </div></div>
 {% endif %}
 {% endblock %}

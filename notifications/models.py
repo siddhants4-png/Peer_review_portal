@@ -10,6 +10,11 @@ class Notification(models.Model):
         REVIEW_ASSIGNED = "review_assigned", "Review assigned"
         REVIEW_REMINDER = "review_reminder", "Review reminder"
         DECISION_RELEASED = "decision_released", "Decision released"
+        REBUTTAL_OPEN = "rebuttal_open", "Rebuttal phase open"
+        REBUTTAL_SUBMITTED = "rebuttal_submitted", "Rebuttal submitted"
+        PAPER_REVISED = "paper_revised", "Revised manuscript submitted"
+        PAPER_COMMENT = "paper_comment", "New discussion comment"
+        CLOSEOUT_ARCHIVE_SENT = "closeout_archive_sent", "Closeout archive sent"
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="notifications")
     venue = models.ForeignKey("venues.Venue", on_delete=models.CASCADE, null=True, blank=True, related_name="notifications")

@@ -5,11 +5,15 @@
 <h1 class="h4 mt-2 mb-3">Reviews &amp; decision - {{ paper.title }}</h1>
 
 <div class="card mb-3"><div class="card-body">
-  <h5 class="card-title">Submitted reviews ({{ reviews.count }})</h5>
+  <h5 class="card-title">
+    Submitted reviews ({{ reviews.count }})
+    {% if avg_score.0 %}<span class="badge bg-primary ms-2">Avg score: {{ avg_score.0 }} / 5 ({{ avg_score.1 }})</span>{% endif %}
+  </h5>
   {% for r in reviews %}
     <div class="border rounded p-2 mb-2">
       <p class="mb-1"><strong>{{ r.assignment.reviewer.display_name }}</strong> -
-        {{ r.get_recommendation_display }} (confidence: {{ r.get_confidence_display }})</p>
+        {{ r.get_recommendation_display }} (confidence: {{ r.get_confidence_display }})
+        {% if r.overall_score %}<span class="badge bg-light text-dark border">Score: {{ r.overall_score }} / 5</span>{% endif %}</p>
       <p class="mb-1">{{ r.comments_to_authors|linebreaks }}</p>
       {% if r.comments_to_chair %}
         <p class="mb-0 text-muted small"><strong>Confidential note to Chair:</strong> {{ r.comments_to_chair }}</p>
@@ -19,6 +23,14 @@
     <p class="text-muted">No reviews submitted yet.</p>
   {% endfor %}
 </div></div>
+
+{% if rebuttal and rebuttal.is_submitted %}
+<div class="card mb-3"><div class="card-body">
+  <h5 class="card-title">Author rebuttal</h5>
+  <p class="mb-1">{{ rebuttal.content|linebreaks }}</p>
+  <p class="text-muted small mb-0">Submitted {{ rebuttal.submitted_at|date:"M j, Y H:i" }}</p>
+</div></div>
+{% endif %}
 
 <div class="card mb-3"><div class="card-body">
   <h5 class="card-title">Decision</h5>

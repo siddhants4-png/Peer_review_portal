@@ -3,6 +3,23 @@
 {% block content %}
 <h1 class="h4 mb-3">Submit a paper to {{ venue }}</h1>
 
+{% if venue.format_template %}
+<div class="card mb-3 border-info"><div class="card-body">
+  <h5 class="card-title">Required format - {{ venue.format_template.name }}</h5>
+  <ul class="mb-2">
+    {% for item in venue.format_checklist_items %}<li>{{ item }}</li>{% endfor %}
+  </ul>
+  {% if venue.format_template.template_url %}
+    <a href="{{ venue.format_template.template_url }}" target="_blank" rel="noopener">Download the official template</a>
+  {% endif %}
+  <p class="form-text mb-0">
+    Your manuscript's page size, embedded fonts, font size, column layout, page count and references are
+    checked automatically on submission.
+    {% if venue.format_check_enforced %}Submissions that fail are blocked until fixed.{% else %}Failures are shown as a warning only for this venue.{% endif %}
+  </p>
+</div></div>
+{% endif %}
+
 <form method="post" enctype="multipart/form-data">
   {% csrf_token %}
   <div class="card mb-3"><div class="card-body">

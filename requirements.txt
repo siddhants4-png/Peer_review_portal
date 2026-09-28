@@ -7,8 +7,10 @@ django-storages==1.14.6
 django-widget-tweaks==1.5.1
 gunicorn==26.2.0
 jmespath==1.1.0
+pdfplumber==0.11.10
 psycopg==3.3.6
 psycopg-binary==3.3.6
+pypdf==6.19.0
 python-dateutil==2.9.0.post0
 s3transfer==0.19.2
 six==1.17.0

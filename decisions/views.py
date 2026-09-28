@@ -6,6 +6,7 @@ from django.utils import timezone
 
 from notifications.services import notify
 from papers.models import Paper
+from papers.permissions import average_score
 from reviews.models import Review
 from venues.permissions import can_manage_decisions
 
@@ -78,7 +79,9 @@ def paper_decision(request, pk):
         Review.objects.filter(assignment__paper=paper, submitted_at__isnull=False)
         .select_related("assignment__reviewer")
     )
+    rebuttal = getattr(paper, "rebuttal", None)
 
     return render(request, "decisions/paper_decision.html", {
         "paper": paper, "venue": venue, "decision": decision, "form": form, "reviews": reviews,
+        "rebuttal": rebuttal, "avg_score": average_score(paper),
     })

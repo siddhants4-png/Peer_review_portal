@@ -100,6 +100,10 @@ class Review(models.Model):
     assignment = models.OneToOneField(ReviewAssignment, on_delete=models.CASCADE, related_name="review")
     recommendation = models.CharField(max_length=20, choices=Recommendation.choices)
     confidence = models.PositiveSmallIntegerField(choices=Confidence.choices)
+    overall_score = models.PositiveSmallIntegerField(
+        null=True, blank=True, choices=[(i, str(i)) for i in range(1, 6)],
+        help_text="Overall score, 1 (weak) - 5 (strong).",
+    )
     criterion_scores = models.JSONField(
         default=dict, blank=True, help_text="Maps ReviewCriterion id -> score, for venues with a custom rubric."
     )

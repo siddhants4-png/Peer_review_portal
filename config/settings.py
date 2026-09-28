@@ -47,6 +47,8 @@ INSTALLED_APPS = [
     "reviews",
     "decisions",
     "notifications",
+    "rebuttals",
+    "discussions",
 ]
 
 MIDDLEWARE = [

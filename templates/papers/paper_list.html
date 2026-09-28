@@ -5,18 +5,19 @@
 <a href="{% url 'venues:detail' venue.slug %}">&larr; Back to venue</a>
 
 <table class="table table-bordered bg-white mt-3">
-  <thead><tr><th>#</th><th>Title</th><th>Track</th><th>Status</th>{% if manages %}<th>Reviewers</th>{% endif %}</tr></thead>
+  <thead><tr><th>#</th><th>Title</th><th>Track</th><th>Status</th><th>Avg score</th>{% if manages %}<th>Reviewers</th>{% endif %}</tr></thead>
   <tbody>
-    {% for p in papers %}
+    {% for p, score in rows %}
     <tr>
       <td>{{ p.id }}</td>
       <td><a href="{% url 'papers:detail' p.id %}">{{ p.title }}</a></td>
       <td>{{ p.track.name|default:"-" }}</td>
       <td>{{ p.get_status_display }}</td>
+      <td>{% if score.0 %}{{ score.0 }} / 5 ({{ score.1 }}){% else %}-{% endif %}</td>
       {% if manages %}<td>{{ p.assignments.count }}</td>{% endif %}
     </tr>
     {% empty %}
-    <tr><td colspan="5" class="text-muted">No papers yet.</td></tr>
+    <tr><td colspan="6" class="text-muted">No papers yet.</td></tr>
     {% endfor %}
   </tbody>
 </table>

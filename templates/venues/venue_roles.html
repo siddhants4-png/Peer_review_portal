@@ -8,7 +8,9 @@
   <div class="col-md-5">
     <div class="card"><div class="card-body">
       <h5 class="card-title">Appoint someone</h5>
-      {% if not can_manage_cochairs %}
+      {% if user_is_chair %}
+        <p class="text-muted small">As Chair, you can appoint Chairs, Co-Chairs, Reviewers, and Authors.</p>
+      {% elif not can_manage_cochairs %}
         <p class="text-muted small">Only the Chair can appoint Co-Chairs. You can appoint Reviewers.</p>
       {% endif %}
       <form method="post">
@@ -37,7 +39,16 @@
             <td>{{ r.user.display_name }} <span class="text-muted small">{{ r.user.email }}</span></td>
             <td>{{ r.get_role_display }}</td>
             <td>
-              {% if r.role != "chair" %}
+              {% if r.role == "chair" %}
+                {% if user_is_chair and chair_count > 1 %}
+                <form method="post" action="{% url 'venues:role_remove' venue.slug r.id %}" onsubmit="return confirm('Remove this Chair?');">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                </form>
+                {% else %}
+                  <span class="text-muted small">&mdash;</span>
+                {% endif %}
+              {% else %}
               <form method="post" action="{% url 'venues:role_remove' venue.slug r.id %}" onsubmit="return confirm('Remove this role?');">
                 {% csrf_token %}
                 <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
