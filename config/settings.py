@@ -156,11 +156,14 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 
 # Email
-# Defaults to printing emails to the console in dev. Set EMAIL_HOST etc. in
-# production for real SMTP delivery (Gmail, SendGrid, Mailgun, ...).
+# Defaults to printing emails to the console in dev, and to a smtplib-based
+# Gmail backend (accounts.email_backend.GmailSMTPBackend) in production, so
+# EMAIL_HOST_PASSWORD is the only email var that actually needs setting there.
 EMAIL_BACKEND = env(
     "EMAIL_BACKEND",
-    default="django.core.mail.backends.console.EmailBackend",
+    default="django.core.mail.backends.console.EmailBackend"
+    if DEBUG
+    else "accounts.email_backend.GmailSMTPBackend",
 )
 EMAIL_HOST = env("EMAIL_HOST", default="smtp.gmail.com")
 EMAIL_PORT = env.int("EMAIL_PORT", default=587)
